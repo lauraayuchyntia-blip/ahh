@@ -1,0 +1,34 @@
+name: dump-exe
+on: [push, workflow_dispatch]
+jobs:
+  dump:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install wine
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wine wine32:i386 xvfb xauth libgl1-mesa-dri
+      - name: Run exe under wine and dump decrypted memory
+        run: |
+          export WINEPREFIX=$HOME/pfx WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+          wineboot -i || true
+          cd game
+          (xvfb-run -a -s "-screen 0 1280x720x24" wine hamsterball.exe > ../wine.log 2>&1 &)
+          cd ..
+          sudo python3 tools/wdump.py out 45 | tee dump.log
+          sudo chown -R $USER out || true
+      - name: Strings summary
+        run: |
+          for f in out/*.bin; do echo "== $f"; strings -n 6 "$f" | grep -iE "meshworld|camera|gravity|goal|\.cached|safespot|friction|roll" | head -20; done > summary.txt || true
+          cat summary.txt | head -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exe-dumps
+          path: |
+            out/
+            dump.log
+            wine.log
+            summary.txt

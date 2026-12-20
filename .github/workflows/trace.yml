@@ -9,26 +9,38 @@ jobs:
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends wine wine32:i386 xvfb xauth xdotool imagemagick x11-utils libgl1-mesa-dri libasound2-plugins
+          sudo apt-get install -y --no-install-recommends wine wine32:i386 xvfb xauth xdotool imagemagick x11-utils mesa-utils libgl1 libglx-mesa0 libgl1-mesa-dri libgl1:i386 libgl1-mesa-dri:i386 libglx-mesa0:i386 libasound2-plugins
           printf 'pcm.!default { type null }\nctl.!default { type null }\n' > $HOME/.asoundrc
-      - name: Run game and trace
+      - name: Try configs
         run: |
           mkdir game && unzip -q game_data.zip -d game
-          export WINEPREFIX=$HOME/pfx WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
-          wineboot -i || true
-          Xvfb :99 -screen 0 1024x768x24 &
-          sleep 2
+          export WINEPREFIX=$HOME/pfx WINEDLLOVERRIDES="mscoree,mshtml=" LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
+          WINEDEBUG=-all wineboot -i || true
+          Xvfb :99 -screen 0 1024x768x24 +extension GLX +render -noreset &
+          sleep 3
           export DISPLAY=:99
-          cd game
-          (wine explorer /desktop=hb,1024x768 hamsterball.exe > ../wine.log 2>&1 &)
-          cd ..
-          sudo -E env DISPLAY=:99 python3 tools/trace.py 170 | tee trace.log
-          sudo chown -R $USER out || true
+          glxinfo -B > glxinfo.txt 2>&1 || true
+          cat glxinfo.txt | head -12
+          run_try () {   # $1=name  $2=wine command line
+            pkill -f hamsterball.exe || true; pkill wineserver || true; sleep 2
+            export WINEDEBUG=err+all,warn+d3d8,warn+d3d,warn+dinput,warn+wgl,err-all
+            export WINEDEBUG="err+all,+d3d8"
+            (cd game && eval "$2" > ../wine_$1.log 2>&1 &)
+            sudo -E env DISPLAY=:99 python3 tools/trace.py 75 out_$1 | tee trace_$1.log
+            sudo chown -R $USER out_$1 || true
+          }
+          run_try a "wine explorer /desktop=hb,1024x768 hamsterball.exe"
+          if [ ! -f out_a/track.csv ]; then run_try b "wine hamsterball.exe"; fi
+          if [ ! -f out_a/track.csv ] && [ ! -f out_b/track.csv ]; then run_try c "WINEDLLOVERRIDES='mscoree,mshtml=;d3d8=b' wine hamsterball.exe"; fi
+          for f in wine_*.log; do tail -c 6000 $f > tail_$f; rm $f; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: trace
           path: |
-            out/
-            trace.log
-            wine.log
+            out_a/
+            out_b/
+            out_c/
+            trace_*.log
+            tail_wine_*.log
+            glxinfo.txt

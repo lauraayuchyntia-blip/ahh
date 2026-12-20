@@ -1,5 +1,5 @@
 import os,re,sys,time,struct,subprocess,csv,threading
-OUT='out'; os.makedirs(OUT,exist_ok=True)
+OUT=sys.argv[2] if len(sys.argv)>2 else 'out'; os.makedirs(OUT,exist_ok=True)
 DUR=float(sys.argv[1]) if len(sys.argv)>1 else 150
 X=struct.pack('<f',23.360000610351562); Z=struct.pack('<f',-13.354804992675781)
 PAT=re.compile(re.escape(X)+b'.{4}'+re.escape(Z),re.S)

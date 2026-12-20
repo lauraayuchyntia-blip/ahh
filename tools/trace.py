@@ -20,22 +20,26 @@ def shot(i):
     if i<60: subprocess.run(['import','-window','root',f'{OUT}/shot_{i:03d}.png'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 # --- UI driver thread: blind clicking + screenshots
 state={'hits':[], 'found_t':None}
+SEQ=[(12,(320,456)),(16,(450,320)),(20,(400,328)),(25,(510,385)),(30,(470,366)),
+     (62,(320,456)),(66,(450,320)),(70,(400,328)),(75,(510,385)),(80,(470,366))]
 def driver():
-    pts=[(512,384),(512,470),(512,300),(640,384),(380,384),(512,560),(512,200)]
-    i=0;k=0
+    k=0; done=set()
     while time.time()-t0<DUR:
+        el=time.time()-t0
         if state['found_t'] is None:
-            x,y=pts[i%len(pts)]; xd('mousemove',str(x),str(y)); time.sleep(0.15); xd('click','1'); i+=1
-            if i%5==0: xd('key','Return')
+            for i,(ts,(x,y)) in enumerate(SEQ):
+                if el>=ts and i not in done:
+                    done.add(i); xd('mousemove',str(x),str(y)); time.sleep(0.3); xd('click','1'); log('click',x,y)
         else:
             dt=time.time()-state['found_t']
-            tgt=(512,384)
-            if 8<=dt<14: tgt=(700,384)
-            elif 14<=dt<20: tgt=(512,200)
-            elif 20<=dt<26: tgt=(300,384)
-            elif 26<=dt<32: tgt=(512,560)
+            tgt=(320,240)
+            if 8<=dt<14: tgt=(480,240)
+            elif 14<=dt<20: tgt=(320,100)
+            elif 20<=dt<26: tgt=(160,240)
+            elif 26<=dt<32: tgt=(320,380)
             xd('mousemove',str(tgt[0]),str(tgt[1]))
-        shot(k); k+=1; time.sleep(1.5)
+        if k<110: shot(k)
+        k+=1; time.sleep(1.0)
 threading.Thread(target=driver,daemon=True).start()
 def scan(pid,maps):
     hits=[]

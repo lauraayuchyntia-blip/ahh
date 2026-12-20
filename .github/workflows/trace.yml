@@ -1,0 +1,34 @@
+name: trace-ball
+on: [push, workflow_dispatch]
+jobs:
+  trace:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wine wine32:i386 xvfb xauth xdotool imagemagick x11-utils libgl1-mesa-dri libasound2-plugins
+          printf 'pcm.!default { type null }\nctl.!default { type null }\n' > $HOME/.asoundrc
+      - name: Run game and trace
+        run: |
+          mkdir game && unzip -q game_data.zip -d game
+          export WINEPREFIX=$HOME/pfx WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+          wineboot -i || true
+          Xvfb :99 -screen 0 1024x768x24 &
+          sleep 2
+          export DISPLAY=:99
+          cd game
+          (wine explorer /desktop=hb,1024x768 hamsterball.exe > ../wine.log 2>&1 &)
+          cd ..
+          sudo -E env DISPLAY=:99 python3 tools/trace.py 170 | tee trace.log
+          sudo chown -R $USER out || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trace
+          path: |
+            out/
+            trace.log
+            wine.log

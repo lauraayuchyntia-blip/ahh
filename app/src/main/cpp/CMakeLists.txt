@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.22)
+project(hamsterball C CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O2 -w")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O2 -w")
+set(GLUE ${CMAKE_ANDROID_NDK}/sources/android/native_app_glue)
+add_library(native_app_glue STATIC ${GLUE}/android_native_app_glue.c)
+target_include_directories(native_app_glue PUBLIC ${GLUE})
+add_library(hamsterball SHARED
+  android_main.cpp renderer.cpp audio.cpp core/core.cpp third_party/stb_vorbis.c)
+target_include_directories(hamsterball PRIVATE .)
+set_target_properties(hamsterball PROPERTIES LINK_FLAGS "-u ANativeActivity_onCreate")
+target_link_libraries(hamsterball native_app_glue android log EGL GLESv3 z dl OpenSLES)

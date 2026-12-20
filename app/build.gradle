@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.hbport.hamsterball'
+    compileSdk 34
+    ndkVersion '26.1.10909125'
+    defaultConfig {
+        applicationId 'com.hbport.hamsterball'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '0.1'
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+        externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static' } }
+    }
+    externalNativeBuild { cmake { path 'src/main/cpp/CMakeLists.txt'; version '3.22.1' } }
+    signingConfigs { rel { storeFile file('../release.jks'); storePassword 'hamsterball'; keyAlias 'hb'; keyPassword 'hamsterball' } }
+    buildTypes { release { signingConfig signingConfigs.rel; minifyEnabled false } }
+    androidResources { noCompress 'pak' }
+    lint { abortOnError false; checkReleaseBuilds false }
+}

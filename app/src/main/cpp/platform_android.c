@@ -90,7 +90,8 @@ static double now_ms(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);r
 void platform_pump(void){static double last;double n=now_ms();if(n-last<3.0&&!paused&&!win_lost)return;last=n;
  sync_window();while(paused||win_lost||surf==EGL_NO_SURFACE){usleep(30000);sync_window();}
  drain_events();}
-void platform_present(void){if(surf==EGL_NO_SURFACE)return;gfx_present_to(sw,sh);eglSwapBuffers(dpy,surf);}
+int hb_frame;
+void platform_present(void){hb_frame++;if(surf==EGL_NO_SURFACE)return;gfx_present_to(sw,sh);eglSwapBuffers(dpy,surf);}
 // ---------- assets: hb.pak = [u32 count] { u16 namelen, name, u32 size, data }...
 static int extract(AAssetManager*am,const char*asset,const char*dir){
  AAsset*a=AAssetManager_open(am,asset,AASSET_MODE_STREAMING);if(!a){LOG("no asset %s",asset);return -1;}

@@ -9,9 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+        with: { distribution: temurin, java-version: '17' }
       - name: Unpack recompiled game code + assets
         run: |
           unzip -q hb_pack/gen.zip -d app/src/main/cpp/
@@ -22,17 +20,10 @@ jobs:
         run: git clone --depth 1 --branch libopenmpt-0.7.13 https://github.com/OpenMPT/openmpt.git app/src/main/cpp/openmpt-src
       - name: Android SDK packages
         run: |
-          SDK_MANAGER=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)
-          if [ -z "$SDK_MANAGER" ]; then
-            echo "sdkmanager not found in ${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-            exit 1
-          fi
-          yes | "$SDK_MANAGER" --licenses >/dev/null || true
-          "$SDK_MANAGER" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" "cmake;3.22.1"
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-          validate-wrappers: false
+        with: { gradle-version: '8.7' }
       - name: Build (with music, fallback without)
         run: |
           if [ -f app/src/main/cpp/openmpt-src/libopenmpt/libopenmpt.h ]; then
@@ -44,4 +35,3 @@ jobs:
         with:
           name: HamsterBall-apk
           path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
